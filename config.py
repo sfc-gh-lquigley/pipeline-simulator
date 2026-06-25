@@ -8,7 +8,7 @@ SERVICE_NAMESPACE = "data-platform"
 SERVICES = {
     "airflow_scheduler": "airflow-scheduler",
     "airflow_worker": "airflow-worker",
-    "dbt_cloud": "dbt-cloud",
+    "dbt_cloud": "dbt-core",
     "fivetran": "fivetran-connector",
     "snowpipe": "snowpipe-ingest",
     "snowflake_warehouse": "snowflake-warehouse",

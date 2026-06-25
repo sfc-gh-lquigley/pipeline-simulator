@@ -212,7 +212,7 @@ class AirflowSimulator:
                         kind=SpanKind.CLIENT,
                         attributes={
                             "rpc.system": "subprocess",
-                            "peer.service": "dbt-cloud",
+                            "peer.service": "dbt-core",
                             "dbt.command": "run",
                             "airflow.task_id": task_id,
                         },

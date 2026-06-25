@@ -18,8 +18,8 @@ def _jitter(base, variance=0.4):
 
 class DbtSimulator:
     def __init__(self, dbt_tp, meter_provider, log_emitter):
-        self.tracer = dbt_tp.get_tracer("dbt-cloud", "1.7.4")
-        self.meter = meter_provider.get_meter("dbt-cloud")
+        self.tracer = dbt_tp.get_tracer("dbt-core", "1.7.4")
+        self.meter = meter_provider.get_meter("dbt-core")
         self.log_emitter = log_emitter
 
         self.model_duration_hist = self.meter.create_histogram(
@@ -56,7 +56,7 @@ class DbtSimulator:
                     "snowflake.schema": SNOWFLAKE["schema"],
                 },
             ) as run_span:
-                self.log_emitter("dbt-cloud", {
+                self.log_emitter("dbt-core", {
                     "event": "run_started", "invocation_id": invocation_id,
                     "command": "dbt run", "full_refresh": is_full_refresh,
                 })
@@ -69,7 +69,7 @@ class DbtSimulator:
                 ):
                     await asyncio.sleep(min(compile_duration, 1.5))
 
-                self.log_emitter("dbt-cloud", {
+                self.log_emitter("dbt-core", {
                     "event": "compilation_complete", "invocation_id": invocation_id,
                     "models_to_run": len(DBT["models"]),
                 })
@@ -98,7 +98,7 @@ class DbtSimulator:
                 run_span.set_attribute("dbt.tests_run", len(test_results))
                 run_span.set_attribute("dbt.tests_passed", sum(1 for r in test_results if r["success"]))
 
-                self.log_emitter("dbt-cloud", {
+                self.log_emitter("dbt-core", {
                     "event": "run_finished", "invocation_id": invocation_id,
                     "status": "error" if (any_model_failed or any_test_failed) else "success",
                     "models_run": len(model_results), "tests_run": len(test_results),
@@ -119,7 +119,7 @@ class DbtSimulator:
 
         rows = int(_jitter(model["avg_rows"]))
 
-        self.log_emitter("dbt-cloud", {
+        self.log_emitter("dbt-core", {
             "event": "model_started", "invocation_id": invocation_id,
             "msg": f"{index} of {total} START {materialization} model {SNOWFLAKE['schema']}.{model['name']}",
             "node_id": f"model.{DBT['project']}.{model['name']}",
@@ -176,7 +176,7 @@ class DbtSimulator:
                 {"model_name": model["name"], "materialization": materialization},
             )
 
-            self.log_emitter("dbt-cloud", {
+            self.log_emitter("dbt-core", {
                 "event": "model_finished", "invocation_id": invocation_id,
                 "msg": f"{index} of {total} OK {materialization} model {SNOWFLAKE['schema']}.{model['name']} [{rows} rows in {duration:.1f}s]",
                 "node_id": f"model.{DBT['project']}.{model['name']}",
@@ -210,7 +210,7 @@ class DbtSimulator:
                 test_span.set_attribute("dbt.test_status", "fail")
                 test_span.set_attribute("dbt.failures", random.randint(1, 15))
                 self.test_results_counter.add(1, {"test_name": test["name"], "status": "fail"})
-                self.log_emitter("dbt-cloud", {
+                self.log_emitter("dbt-core", {
                     "event": "test_failed", "invocation_id": invocation_id,
                     "test_name": test["name"], "model": test["model"],
                     "failures": random.randint(1, 15),

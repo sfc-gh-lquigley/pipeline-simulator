@@ -21,10 +21,10 @@ airflow-worker
     │  task.extract_from_s3    (SERVER span)
     │  task.wait_for_fivetran  (SERVER span)
     │  task.run_dbt            (SERVER span)
-    │  └── dbt.trigger_run     (CLIENT span → dbt-cloud)
+    │  └── dbt.trigger_run     (CLIENT span → dbt-core)
     │  task.validate_data_quality
     ▼
-dbt-cloud
+dbt-core
     │  dbt_run                 (SERVER span)
     │  dbt_compile             (INTERNAL span)
     │  model.stg_orders        (INTERNAL span)
@@ -51,7 +51,7 @@ so they appear as distinct nodes in Observe's APM service map with accurate edge
 
 ## What you see in Observe
 
-- **APM service map**: `airflow-scheduler → airflow-worker → dbt-cloud → snowflake`
+- **APM service map**: `airflow-scheduler → airflow-worker → dbt-core → snowflake`
 - **Distributed traces**: Full waterfall from DAG trigger through model runs to Snowflake queries
 - **Error propagation**: dbt test failures bubble up through dbt → Airflow → alertmanager
 - **Correlated logs**: Structured logs keyed to the same trace ID as spans
@@ -150,7 +150,7 @@ otel_port = 4318
 **dbt** (Core 1.8+): Set environment variables before each run:
 ```bash
 export OTEL_EXPORTER_OTLP_ENDPOINT=http://your-otel-collector:4318
-export OTEL_SERVICE_NAME=dbt-cloud
+export OTEL_SERVICE_NAME=dbt-core
 export TRACEPARENT=<injected by Airflow task>
 dbt run --target prod
 ```

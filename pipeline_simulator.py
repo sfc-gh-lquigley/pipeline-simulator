@@ -168,7 +168,7 @@ async def main():
     # --- Per-service telemetry stacks ---
     airflow_sched_tp, airflow_sched_mp, airflow_sched_lp = create_service_telemetry("airflow-scheduler")
     airflow_worker_tp, _,               airflow_worker_lp = create_service_telemetry("airflow-worker")
-    dbt_tp,           dbt_mp,           dbt_lp            = create_service_telemetry("dbt-cloud")
+    dbt_tp,           dbt_mp,           dbt_lp            = create_service_telemetry("dbt-core")
     # Warehouse metrics use an APM-hidden provider (no service.name in resource)
     # so Observe does not create an APM node for the monitoring process itself.
     wh_monitor_mp = create_apm_hidden_meter_provider()
@@ -177,7 +177,7 @@ async def main():
     log_emitter = StructuredLogEmitter({
         "airflow-scheduler":  airflow_sched_lp,
         "airflow-worker":     airflow_worker_lp,
-        "dbt-cloud":          dbt_lp,
+        "dbt-core":          dbt_lp,
         "alertmanager":       alertmgr_lp,
     })
 

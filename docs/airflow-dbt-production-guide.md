@@ -223,7 +223,7 @@ Set the endpoint before running dbt:
 
 ```bash
 export OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
-export OTEL_SERVICE_NAME=dbt-cloud
+export OTEL_SERVICE_NAME=dbt-core
 export OTEL_RESOURCE_ATTRIBUTES="service.namespace=data-platform,deployment.environment=prod"
 
 # Propagate parent context from Airflow (see Airflow section above):
@@ -362,7 +362,7 @@ direct visibility into what values caused the failure without pivoting to logs.
 
 ### What you see in Observe
 
-- **APM Service Map**: `dbt-cloud` → `snowflake` edge showing query throughput
+- **APM Service Map**: `dbt-core` → `snowflake` edge showing query throughput
 - **Traces**: Model execution waterfall — which models ran in parallel, which blocked, which failed
 - **Errors**: Test failures surfaced as ERROR status spans with `dbt.failures` count and failing values
 
@@ -380,7 +380,7 @@ airflow-scheduler (dag_run)
 airflow-worker (task.run_dbt)
     │  injects TRACEPARENT env var before subprocess call
     ▼
-dbt-cloud (dbt_run → model.* → test.*)
+dbt-core (dbt_run → model.* → test.*)
     │  reads TRACEPARENT, attaches spans as children
     │  emits CLIENT span "snowflake.query" with db.statement + db.snowflake.query_id
     ▼
