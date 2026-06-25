@@ -158,3 +158,72 @@ dbt run --target prod
 The trace structure in Observe will be identical to what this simulator produces.
 See [`docs/airflow-dbt-production-guide.md`](docs/airflow-dbt-production-guide.md) for
 the full production instrumentation reference.
+
+### Choosing the right deployment model
+
+The key variable is whether your tools are self-hosted or fully managed SaaS — specifically
+whether you can inject environment variables into the execution environment and whether an
+OTel Collector is reachable from the workers.
+
+```
+┌─────────────────────────────────────────────────────┐
+│  START: How is Airflow deployed?                    │
+└─────────────────────────────────────────────────────┘
+          │
+    ┌─────┴──────────────────────────────────────────┐
+    │                                                │
+    ▼                                                ▼
+Self-hosted                                   Managed SaaS
+(EC2 / VMs / K8s /                     (MWAA / Cloud Composer /
+ Astronomer on your cloud)              Astronomer Cloud)
+    │                                                │
+    │ Can set env vars ✓                             │ Set endpoint in
+    │ Full network control ✓                         │ platform config ✓
+    │                                                │ Collector must be
+    │                                                │ in same VPC/network
+    └───────────────────┬────────────────────────────┘
+                        │
+              ┌─────────▼─────────┐
+              │ Is dbt Core or    │
+              │ dbt Cloud (SaaS)? │
+              └─────────┬─────────┘
+                        │
+          ┌─────────────┴───────────────┐
+          │                             │
+          ▼                             ▼
+    dbt Core                       dbt Cloud
+    (self-hosted)                  (fully managed SaaS)
+          │                             │
+          │                             │ No env var access
+          │                             │ No subprocess control
+          ▼                             ▼
+  ┌───────────────────┐      ┌──────────────────────────┐
+  │ SET env vars:     │      │ Deploy webhook receiver:  │
+  │ OTEL_EXPORTER_   │      │ Lambda / container that   │
+  │ OTLP_ENDPOINT    │      │ converts dbt Cloud job    │
+  │ TRACEPARENT      │      │ completion webhooks →     │
+  │ (injected by     │      │ OTel spans                │
+  │  Airflow task)   │      └──────────────────────────┘
+  └───────────────────┘                │
+          │                            │ No TRACEPARENT possible
+          ▼                            ▼
+  ✅ FULL END-TO-END          ⚠️  DISCONNECTED TRACES
+  TRACE                       Airflow trace + separate
+  airflow → worker →          dbt trace (not linked)
+  dbt → snowflake
+```
+
+**Quick-reference matrix**
+
+| Airflow deployment | dbt deployment | Collector placement | End-to-end trace? |
+|---|---|---|---|
+| Self-hosted (EC2/VMs) | dbt Core | Same host (`localhost:4318`) | ✅ Yes |
+| Kubernetes (any) | dbt Core | Sidecar or cluster deployment | ✅ Yes |
+| MWAA (AWS managed) | dbt Core | EC2/ECS in same VPC | ✅ Yes |
+| Astronomer (your cloud) | dbt Core | K8s deployment in same cluster | ✅ Yes |
+| Cloud Composer (GCP) | dbt Core | GCE instance in same VPC | ✅ Yes |
+| Any of the above | **dbt Cloud (SaaS)** | Collector for Airflow + webhook receiver for dbt | ⚠️ Disconnected |
+
+The only hard blocker to a full end-to-end trace is **dbt Cloud** — because you cannot
+inject `TRACEPARENT` into a managed SaaS runner. Every self-hosted dbt setup can produce
+a fully linked trace regardless of how Airflow is deployed.
