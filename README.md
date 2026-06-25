@@ -222,8 +222,9 @@ Self-hosted                                   Managed SaaS
 | MWAA (AWS managed) | dbt Core | EC2/ECS in same VPC | ✅ Yes |
 | Astronomer (your cloud) | dbt Core | K8s deployment in same cluster | ✅ Yes |
 | Cloud Composer (GCP) | dbt Core | GCE instance in same VPC | ✅ Yes |
-| Any of the above | **dbt Cloud (SaaS)** | Collector for Airflow + webhook receiver for dbt | ⚠️ Disconnected |
+| Any of the above | **dbt Cloud (SaaS)** | Collector for Airflow + webhook receiver forwarding to Observe logs | ⚠️ Disconnected |
 
 The only hard blocker to a full end-to-end trace is **dbt Cloud** — because you cannot
-inject `TRACEPARENT` into a managed SaaS runner. Every self-hosted dbt setup can produce
-a fully linked trace regardless of how Airflow is deployed.
+inject `TRACEPARENT` into a managed SaaS runner. Converting the webhook to an OTel span
+creates a disconnected APM node with no edges, which adds no diagnostic value over a
+structured log. For dbt Cloud, ingest the webhook payload as a log event in Observe instead.
